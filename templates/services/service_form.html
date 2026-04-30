@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 2rem auto;">
+    <h2 class="card-title">{% if form.instance.pk %}Update Service{% else %}Create Service{% endif %}</h2>
+    
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+            <button type="submit" class="btn-primary">Save</button>
+            <a href="{% url 'artisan_service_list' %}" class="btn-primary" style="background-color: #64748b;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

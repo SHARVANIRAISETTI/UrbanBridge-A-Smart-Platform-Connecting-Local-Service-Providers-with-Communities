@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h1 style="color: var(--primary);">Booking Requests</h1>
+    <p>Manage bookings from customers.</p>
+</div>
+
+<div class="card-grid">
+    {% for booking in bookings %}
+    <div class="card" style="border-left: 4px solid {% if booking.status == 'PENDING' %}var(--accent){% elif booking.status == 'ACCEPTED' %}#059669{% elif booking.status == 'CANCELLED' %}#dc2626{% else %}#64748b{% endif %};">
+        <h2 class="card-title">{{ booking.service.name }}</h2>
+        <p><strong>Customer:</strong> {{ booking.user.username }}</p>
+        <p><strong>Time:</strong> {{ booking.start_time|date:"M d, Y H:i" }} to {{ booking.end_time|date:"H:i" }}</p>
+        <p><strong>Status:</strong> {{ booking.get_status_display }}</p>
+        {% if booking.urgency_tag %}
+            <p style="color: #dc2626; font-weight: bold;">URGENT</p>
+        {% endif %}
+        
+        <div style="margin-top: 1rem;">
+            <a href="{% url 'booking_update' booking.id %}" class="btn-primary" style="font-size: 0.875rem;">Update Status</a>
+        </div>
+    </div>
+    {% empty %}
+    <p>No bookings received yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+{% load i18n static %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UrbanBridge{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">UrbanBridge</a>
+            <nav class="nav-links">
+                <a href="/">{% trans "Home" %}</a>
+                <a href="{% url 'service_list' %}">{% trans "Discover" %}</a>
+                {% if user.is_authenticated %}
+                    <div class="notification-bell" id="notification-bell">
+                        <button aria-label="{% trans "Notifications" %}">🔔</button>
+                        {% if unread_notifications > 0 %}
+                            <span class="notification-badge">{{ unread_notifications }}</span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <form action="{% url 'set_language' %}" method="post" class="language-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    {% get_current_language as LANGUAGE_CODE %}
+                    {% get_available_languages as LANGUAGES %}
+                    <select name="language" onchange="this.form.submit()" class="lang-select">
+                        {% for lang in LANGUAGES %}
+                            <option value="{{ lang.0 }}" {% if lang.0 == LANGUAGE_CODE %}selected{% endif %}>
+                                {{ lang.1 }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'dashboard_redirect' %}">{% trans "Dashboard" %}</a>
+                    <form action="{% url 'logout' %}" method="post" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-button">{% trans "Logout" %}</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}">{% trans "Login" %}</a>
+                    <a href="{% url 'register' %}" class="btn-primary">{% trans "Sign Up" %}</a>
+                {% endif %}
+            </nav>
+            <div class="mobile-menu-toggle">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% if messages %}
+            <div class="message-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} toast {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 UrbanBridge. All rights reserved.</p>
+        </div>
+    </footer>
+    
+    <script>
+        document.querySelector('.mobile-menu-toggle').addEventListener('click', function() {
+            document.querySelector('.nav-links').classList.toggle('active');
+        });
+    </script>
+    
+    {% if user.is_authenticated %}
+    <script>
+        const urbanBridgeSocket = new WebSocket(
+            (window.location.protocol === 'https:' ? 'wss://' : 'ws://')
+            + window.location.host
+            + '/ws/urbanbridge/'
+        );
+
+        function showToast(title, message, type='info') {
+            let container = document.querySelector('.toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<strong>${title}</strong><p>${message}</p>`;
+            container.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        function appendMessage(sender, message) {
+            const chatBox = document.querySelector('.chat-messages');
+            if (!chatBox) return;
+            const messageNode = document.createElement('div');
+            messageNode.className = 'chat-message';
+            messageNode.innerHTML = `<span class="chat-sender">${sender}</span>: <span>${message}</span>`;
+            chatBox.appendChild(messageNode);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        urbanBridgeSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            if (data.type === 'NOTIFICATION') {
+                const bell = document.getElementById('notification-bell');
+                if (bell) bell.classList.add('new-alert');
+                showToast(data.payload.title, data.payload.body);
+            } else if (data.type === 'CHAT') {
+                appendMessage(data.sender, data.message);
+            } else if (data.type === 'LOCATION_UPDATE') {
+                if (typeof window.updateArtisanLocation === 'function') {
+                    const payload = data.payload || {};
+                    window.updateArtisanLocation(payload.artisan_id, payload.lat, payload.lng);
+                }
+            }
+        };
+
+        urbanBridgeSocket.onclose = function(e) {
+            console.error('UrbanBridge socket closed unexpectedly');
+        };
+    </script>
+    {% endif %}
+</body>
+</html>

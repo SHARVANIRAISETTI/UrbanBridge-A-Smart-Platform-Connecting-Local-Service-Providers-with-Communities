@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Leave a Review{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Leave a Review for {{ booking.service.name }}</h3>
+                    <p>Share your experience after the service was completed.</p>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="id_rating" class="form-label">Rating</label>
+                            {{ form.rating }}
+                            {% if form.rating.errors %}
+                                <div class="text-danger">{{ form.rating.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="id_text" class="form-label">Review</label>
+                            {{ form.text }}
+                            {% if form.text.errors %}
+                                <div class="text-danger">{{ form.text.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="id_images" class="form-label">Upload images (optional)</label>
+                            <input type="file" name="images" id="id_images" class="form-control" multiple>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                        <a href="{% url 'user_dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

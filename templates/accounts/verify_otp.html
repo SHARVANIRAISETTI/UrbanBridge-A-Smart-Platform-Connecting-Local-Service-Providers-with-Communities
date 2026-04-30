@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="card" style="max-width: 420px; margin: 4rem auto; border-top: 5px solid #001f3f;">
+    <h2 class="card-title" style="text-align: center; margin-bottom: 1.5rem;">{% trans "Enter Verification Code" %}</h2>
+    
+    <p style="text-align: center; color: var(--muted); margin-bottom: 1.5rem;">{% trans "Enter the 6-digit OTP code shown in your terminal to unlock your account." %}</p>
+    
+    <form method="POST" class="search-form">
+        {% csrf_token %}
+        <div>
+            <label for="otp_code" style="display: block; margin-bottom: 0.5rem; color: var(--secondary); font-weight: 600;">{% trans "OTP Code" %}</label>
+            <input type="text" name="otp_code" id="otp_code" class="form-control" placeholder="123456" maxlength="6" required style="text-align: center; font-size: 1.2rem; letter-spacing: 0.35rem;">
+        </div>
+        
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">{% trans "Verify Account" %}</button>
+    </form>
+</div>
+{% endblock %}

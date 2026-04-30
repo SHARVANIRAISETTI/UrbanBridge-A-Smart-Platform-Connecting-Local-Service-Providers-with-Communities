@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{% trans "User Dashboard" %}</h1>
+        <p>{% trans "Welcome back" %}, {{ user.username }}! {% trans "Discover trusted artisans near you." %}</p>
+    </div>
+    <div class="dashboard-actions">
+        <a href="{% url 'service_list' %}" class="btn-primary">{% trans "Browse Services" %}</a>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel panel-glass">
+        <div class="panel-header">
+            <h2>{% trans "Find Services Near Me" %}</h2>
+            <p>{% trans "Filter by Tutor, Tech, Repairs, and more." %}</p>
+        </div>
+
+        <form action="{% url 'service_list' %}" method="get" class="search-form">
+            <input type="text" name="search" placeholder="{% trans "Search services, skills, or artisans" %}" value="" class="form-control" />
+            <select name="category" class="form-control">
+                <option value="">{% trans "All categories" %}</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn-primary">{% trans "Search" %}</button>
+        </form>
+
+        <div class="map-overlay">
+            <input type="text" id="location-search" placeholder="{% trans 'Enter your location' %}" class="form-control">
+            <button id="locate-me" class="btn-primary">{% trans "Use My Location" %}</button>
+            <span id="nearby-summary" class="nearby-summary">{% trans "Find artisans within 10 km of your location." %}</span>
+        </div>
+        <div class="map-legend">
+            <div class="legend-item">
+                <div class="legend-marker" style="background-color: #001f3f;"></div>
+                <span>{% trans "Available Artisan" %}</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker" style="background-color: #059669;"></div>
+                <span>{% trans "On Job (Tracking)" %}</span>
+            </div>
+        </div>
+        <div class="map-card" id="discover-map"></div>
+    </section>
+
+    <section class="panel panel-glass">
+        <div class="panel-header">
+            <h2>{% trans "Wishlist" %}</h2>
+        </div>
+        {% if wishlist_services %}
+            <div class="card-grid">
+                {% for service in wishlist_services %}
+                <div class="list-item">
+                    <div class="list-item-content">
+                        <h4>{{ service.name }}</h4>
+                        <p>{{ service.artisan.user.username }} &middot; ${{ service.price }}</p>
+                    </div>
+                    <div class="list-item-actions">
+                        <a href="{% url 'service_detail' service.id %}" class="btn btn-outline btn-small">{% trans "View" %}</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa-regular fa-heart"></i>
+                <h3>{% trans "No favorites yet" %}</h3>
+                <p>{% trans "You haven't saved any services yet. Add favorites to see them here." %}</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel panel-glass" id="my-bookings">
+        <div class="panel-header">
+            <h2>{% trans "My Bookings" %}</h2>
+        </div>
+        {% if user_bookings %}
+            <div class="card-grid">
+                {% for booking in user_bookings %}
+                <div class="card" style="border-top: 4px solid {% if booking.status == 'PENDING' %}var(--warning){% elif booking.status == 'ACCEPTED' %}var(--success){% elif booking.status == 'CANCELLED' %}var(--danger){% else %}var(--muted){% endif %};">
+                    <h3 class="card-title">{{ booking.service.name }}</h3>
+                    <div class="mb-4 text-light">
+                        <p><i class="fa-solid fa-user"></i> {{ booking.artisan.user.username }}</p>
+                        <p><i class="fa-regular fa-clock"></i> {{ booking.start_time|date:"M d, Y H:i" }} to {{ booking.end_time|date:"H:i" }}</p>
+                        <p><i class="fa-solid fa-tag"></i> ${{ booking.final_price }}</p>
+                    </div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="badge badge-{{ booking.status|lower }}">{{ booking.get_status_display }}</span>
+                        {% if booking.status == 'CANCELLED' and booking.refund %}
+                            <span class="badge" style="background:#F1F5F9; color:#475569;">Refund: {{ booking.refund.get_status_display }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex gap-2" style="flex-wrap: wrap;">
+                        {% if booking.status == 'PENDING' or booking.status == 'ACCEPTED' %}
+                            <form method="post" action="{% url 'booking_cancel' booking.id %}" style="display: inline;" onsubmit="this.querySelector('button').classList.add('btn-loading')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-small">Cancel</button>
+                            </form>
+                        {% endif %}
+                        {% if booking.status != 'CANCELLED' %}
+                            <a href="{% url 'communications:chat_room' booking.id %}" class="btn btn-primary btn-small"><i class="fa-regular fa-comment"></i> Chat</a>
+                        {% endif %}
+                        {% if booking.status == 'COMPLETED' %}
+                            {% if booking.payment_status != 'Completed' %}
+                                <a href="{% url 'complete_payment' booking.id %}" class="btn btn-warning btn-small"><i class="fa-solid fa-money-bill"></i> Pay Now</a>
+                            {% endif %}
+                            <a href="{% url 'invoice_preview' booking.id %}" class="btn btn-secondary btn-small"><i class="fa-solid fa-file-invoice"></i> Invoice</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa-regular fa-calendar"></i>
+                <h3>{% trans "No bookings yet" %}</h3>
+                <p>{% trans "You haven't made any bookings yet." %} <a href="{% url 'service_list' %}">{% trans "Browse services" %}</a> {% trans "to get started." %}</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel panel-glass" style="grid-column: 1 / -1;">
+        <div class="panel-header">
+            <h2>{% trans "Recommended for You" %}</h2>
+        </div>
+        {% if recommended_services %}
+            <div class="card-grid">
+                {% for service in recommended_services %}
+                <div class="card service-card">
+                    <div class="service-meta">
+                        <h3><a href="{% url 'service_detail' service.id %}">{{ service.name }}</a></h3>
+                        <span class="badge">{{ service.category.name }}</span>
+                    </div>
+                    <p>{{ service.description|truncatewords:18 }}</p>
+                    <div class="service-footer">
+                        <span>${{ service.price }}</span>
+                        <a href="{% url 'service_detail' service.id %}" class="btn-primary small">View</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No recommendations available yet. Book a service to unlock personalized suggestions.</p>
+        {% endif %}
+    </section>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+{% trans "Search result" as searchResultText %}
+{% trans "Location not found. Please try another place." as locationNotFoundText %}
+{% trans "Unable to find that location. Please check spelling or try again." as locationLookupErrorText %}
+<script>
+    const discoverArtisans = JSON.parse('{{ map_artisans_json|escapejs }}');
+    const googleMapsApiKey = '{{ google_maps_api_key }}';
+    const searchResultText = '{{ searchResultText|escapejs }}';
+    const locationNotFoundText = '{{ locationNotFoundText|escapejs }}';
+    const locationLookupErrorText = '{{ locationLookupErrorText|escapejs }}';
+    function initDiscoverMap() {
+        const mapEl = document.getElementById('discover-map');
+        if (!mapEl) return;
+
+        if (!discoverArtisans.length) {
+            mapEl.innerHTML = '<div class="map-empty" style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted);">No artisan locations available yet.</div>';
+            return;
+        }
+
+        const first = discoverArtisans[0];
+        const map = L.map('discover-map').setView([first.lat, first.lng], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        discoverArtisans.forEach(artisan => {
+            const marker = L.circleMarker([artisan.lat, artisan.lng], {
+                radius: 8,
+                color: artisan.is_tracking ? '#059669' : '#001f3f',
+                fillOpacity: 1,
+                weight: 2,
+            }).addTo(map);
+            const popupContent = `
+                <div style="font-family: 'Inter', sans-serif; color: #0f172a; max-width:220px;">
+                    <strong style="display:block; margin-bottom:0.35rem;">${artisan.name}</strong>
+                    <div style="font-size:0.9rem; color:#475569;">${artisan.service_name}</div>
+                    <div style="margin-top:0.65rem;"><strong style="color:#2563eb;">Rating:</strong> ${artisan.rating}</div>
+                    <a href="${artisan.service_url}" style="display:inline-block; margin-top:0.65rem; padding:0.45rem 0.75rem; background:#001f3f; color:#ffffff; border-radius:8px; text-decoration:none;">Book Now</a>
+                </div>`;
+            marker.bindPopup(popupContent);
+        });
+
+        const nearbySummary = document.getElementById('nearby-summary');
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const toRad = value => value * Math.PI / 180;
+            const R = 6371;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+        function updateNearbyMarkers(userPos) {
+            const nearbyArtisans = discoverArtisans.filter(artisan => calculateDistance(userPos.lat, userPos.lng, artisan.lat, artisan.lng) <= 10);
+            nearbySummary.textContent = nearbyArtisans.length ? `${nearbyArtisans.length} artisans found within 10 km.` : 'No artisans found within 10 km. Showing the nearest matches.';
+        }
+
+        const locateButton = document.getElementById('locate-me');
+        const searchInput = document.getElementById('location-search');
+        locateButton.addEventListener('click', function(event) {
+            event.preventDefault();
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    const userPos = { lat: position.coords.latitude, lng: position.coords.longitude };
+                    map.setView([userPos.lat, userPos.lng], 13);
+                    L.circleMarker([userPos.lat, userPos.lng], {
+                        radius: 7,
+                        fillColor: '#3b82f6',
+                        color: '#ffffff',
+                        weight: 2,
+                        fillOpacity: 1,
+                    }).addTo(map).bindPopup('You are here').openPopup();
+                    updateNearbyMarkers(userPos);
+                }, () => alert('Unable to access your location.'));
+            } else {
+                alert('Geolocation is not supported by your browser.');
+            }
+        });
+
+        searchInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const query = searchInput.value.trim();
+                if (!query) return;
+
+                function applyLocation(location) {
+                    map.setView([location.lat, location.lng], 13);
+                    L.marker([location.lat, location.lng]).addTo(map)
+                        .bindPopup(searchResultText)
+                        .openPopup();
+                    updateNearbyMarkers(location);
+                }
+
+                if (googleMapsApiKey && googleMapsApiKey !== 'YOUR_API_KEY' && typeof google !== 'undefined' && google.maps && google.maps.Geocoder) {
+                    const geocoder = new google.maps.Geocoder();
+                    geocoder.geocode({address: query}, function(results, status) {
+                        if (status === 'OK' && results[0]) {
+                            applyLocation({
+                                lat: results[0].geometry.location.lat(),
+                                lng: results[0].geometry.location.lng()
+                            });
+                        } else {
+                            alert(locationNotFoundText);
+                        }
+                    });
+                } else {
+                    fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(query))
+                        .then(response => response.json())
+                        .then(data => {
+                            if (!data.length) {
+                                alert(locationNotFoundText);
+                                return;
+                            }
+                            applyLocation({
+                                lat: parseFloat(data[0].lat),
+                                lng: parseFloat(data[0].lon)
+                            });
+                        })
+                        .catch(() => {
+                            alert(locationLookupErrorText);
+                        });
+                }
+            }
+        });
+    }
+    document.addEventListener('DOMContentLoaded', initDiscoverMap);
+</script>
+<script>
+    // The base.html already handles showToast on NOTIFICATION
+    // We just need to hook into the existing urbanBridgeSocket if possible,
+    // or keep the notificationSocket for refresh logic
+    
+    // Instead of overriding, we can just use the notificationSocket for refresh
+    const localNotificationSocket = new WebSocket('ws://' + window.location.host + '/ws/notifications/');
+
+    localNotificationSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'NOTIFICATION') {
+            if (data.payload.title === 'Booking Update' || data.payload.title === 'Booking Status Updated') {
+                refreshBookings();
+            }
+        }
+    };
+
+    function refreshBookings() {
+        // Refresh the bookings section
+        fetch(window.location.href)
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const newDoc = parser.parseFromString(html, 'text/html');
+                const newBookings = newDoc.getElementById('my-bookings');
+                const currentBookings = document.getElementById('my-bookings');
+                if (newBookings && currentBookings) {
+                    currentBookings.innerHTML = newBookings.innerHTML;
+                }
+            });
+    }
+</script>
+{% endblock %}

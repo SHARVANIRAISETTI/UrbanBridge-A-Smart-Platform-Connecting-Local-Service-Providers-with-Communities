@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .calendar-day {
+        text-align: center;
+        font-weight: bold;
+        color: var(--text);
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .time-slot {
+        background-color: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0.5rem;
+        text-align: center;
+        cursor: pointer;
+        font-size: 0.85rem;
+        color: var(--text);
+        transition: all 0.2s;
+        margin-bottom: 0.25rem;
+    }
+    .time-slot:hover:not(.booked) {
+        border-color: #3b82f6;
+        color: #3b82f6;
+    }
+    .time-slot.booked {
+        background-color: #001f3f; /* Navy Blue Theme */
+        color: white;
+        cursor: not-allowed;
+        border-color: #001f3f;
+    }
+    .time-slot.selected {
+        background-color: #3b82f6; /* Light Blue Theme */
+        color: white;
+        border-color: #3b82f6;
+    }
+    /* Hide the default Django inputs */
+    #id_start_time, #id_end_time {
+        display: none;
+    }
+    label[for="id_start_time"], label[for="id_end_time"] {
+        display: none;
+    }
+    .django-help-text { display: none; }
+</style>
+
+<div class="card" style="max-width: 800px; margin: 2rem auto; border-top: 5px solid #001f3f;">
+    <h2 class="card-title" style="color: #333333;">Book {{ service.name }}</h2>
+    <p style="margin-bottom: 1.5rem; color: #666;">With {{ service.artisan.user.username }}</p>
+    
+    <div id="calendar-container">
+        <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0.5rem;">Select an Available Time</h3>
+        <p style="font-size: 0.9rem; color: var(--text); margin-bottom: 1rem;">Navy blocks are booked. Click a light block to select.</p>
+        <div id="calendar" class="calendar-grid">
+            <!-- Rendered via JS -->
+        </div>
+    </div>
+
+    <form method="post" id="booking-form">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        <!-- Render Django Form (Start/End times hidden by CSS) -->
+        {{ form.as_p }}
+
+        <div class="payment-panel" style="margin-top: 1.5rem; border: 1px solid rgba(15,23,42,0.08); border-radius: 16px; padding: 1.2rem; background: #f8fafc;">
+            <h3 style="margin-top: 0; color: #111827;">Secure checkout</h3>
+            <p style="margin: 0.5rem 0 1rem; color: #475569;">Choose payment timing and method before confirming your booking.</p>
+
+            <div style="display:grid; gap: 0.75rem; margin-bottom:1rem;">
+                <div style="display:flex; justify-content:space-between; font-size:0.95rem; color:#334155;">
+                    <span>Service fee</span>
+                    <span>${{ service.price|floatformat:2 }}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:0.95rem; color:#334155;">
+                    <span>Platform convenience charge</span>
+                    <span>$0.00</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1rem; color:#111827;">
+                    <span>Total</span>
+                    <span id="total-price">${{ service.price|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <div style="display:grid; gap: 0.75rem; margin-bottom:1rem;">
+                <strong style="color:#0f172a;">Payment timing</strong>
+                <label style="display:flex; align-items:center; gap:0.75rem; background:#ffffff; border:1px solid rgba(15,23,42,0.12); border-radius:12px; padding:0.85rem; cursor:pointer;">
+                    <input type="radio" name="payment_timing" value="prepayment" checked>
+                    <span>Prepayment - pay now</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:0.75rem; background:#ffffff; border:1px solid rgba(15,23,42,0.12); border-radius:12px; padding:0.85rem; cursor:pointer;">
+                    <input type="radio" name="payment_timing" value="postpayment">
+                    <span>Postpayment - pay after service</span>
+                </label>
+            </div>
+
+            <div class="payment-methods" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem;">
+                <strong style="color:#0f172a;">Payment method</strong>
+                <label style="display:flex; align-items:center; gap:0.75rem; background:#ffffff; border:1px solid rgba(15,23,42,0.12); border-radius:12px; padding:0.85rem; cursor:pointer;">
+                    <input type="radio" name="payment_method" value="card" checked>
+                    <span>Credit/Debit Card</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:0.75rem; background:#ffffff; border:1px solid rgba(15,23,42,0.12); border-radius:12px; padding:0.85rem; cursor:pointer;">
+                    <input type="radio" name="payment_method" value="upi">
+                    <span>UPI / Wallet</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:0.75rem; background:#ffffff; border:1px solid rgba(15,23,42,0.12); border-radius:12px; padding:0.85rem; cursor:pointer;">
+                    <input type="radio" name="payment_method" value="netbanking">
+                    <span>Net Banking</span>
+                </label>
+            </div>
+
+            <p id="payment-hint" style="margin-top: 1rem; color: #64748b; font-size: 0.9rem;">Prepayment is recommended to reserve the slot immediately.</p>
+        </div>
+        
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem; align-items:center; flex-wrap:wrap;">
+            <button type="submit" class="btn-primary" style="background-color: #3b82f6; min-width: 180px;" id="submit-btn" disabled>Confirm & Pay</button>
+            <a href="{% url 'service_detail' service.id %}" class="btn-primary" style="background-color: #64748b;">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{{ service.artisan.id|json_script:"artisan-id" }}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const calendarEl = document.getElementById('calendar');
+    const artisanId = JSON.parse(document.getElementById('artisan-id').textContent);
+    const startInput = document.getElementById('id_start_time');
+    const endInput = document.getElementById('id_end_time');
+    const submitBtn = document.getElementById('submit-btn');
+    
+    // Create dates for next 7 days
+    const today = new Date();
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+        let d = new Date(today);
+        d.setDate(today.getDate() + i);
+        days.push(d);
+    }
+    
+    // Fetch busy slots
+    fetch(`/bookings/api/artisan/${artisanId}/busy-slots/`)
+        .then(response => response.json())
+        .then(data => {
+            renderCalendar(days, data);
+        });
+        
+    function renderCalendar(days, busySlots) {
+        // Render Headers
+        days.forEach(day => {
+            const col = document.createElement('div');
+            col.className = 'calendar-day';
+            col.textContent = day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            calendarEl.appendChild(col);
+        });
+        
+        // Render Time Slots (9 AM to 5 PM)
+        days.forEach(day => {
+            const col = document.createElement('div');
+            
+            for (let hour = 9; hour < 17; hour++) {
+                const slotStart = new Date(day);
+                slotStart.setHours(hour, 0, 0, 0);
+                
+                const slotEnd = new Date(day);
+                slotEnd.setHours(hour + 1, 0, 0, 0);
+                
+                const slotDiv = document.createElement('div');
+                slotDiv.className = 'time-slot';
+                slotDiv.textContent = `${hour > 12 ? hour-12 : hour} ${hour >= 12 ? 'PM' : 'AM'}`;
+                
+                // Check if booked
+                const isBooked = busySlots.some(busy => {
+                    const bStart = new Date(busy.start_time);
+                    const bEnd = new Date(busy.end_time);
+                    // Overlap logic: start < bEnd AND end > bStart
+                    return (slotStart < bEnd && slotEnd > bStart);
+                });
+                
+                // Past validation
+                if (slotStart < new Date()) {
+                    slotDiv.classList.add('booked');
+                    slotDiv.style.opacity = '0.5';
+                    slotDiv.title = 'Past Time';
+                } else if (isBooked) {
+                    slotDiv.classList.add('booked');
+                    slotDiv.title = 'Already Booked';
+                } else {
+                    // Click handler for selection
+                    slotDiv.addEventListener('click', function() {
+                        document.querySelectorAll('.time-slot.selected').forEach(el => el.classList.remove('selected'));
+                        this.classList.add('selected');
+                        
+                        // Update Django hidden inputs in standard ISO string without 'Z' to match local
+                        // Django's default datetime-local expects YYYY-MM-DDTHH:MM
+                        const formatForDjango = (d) => {
+                            const tzOffset = d.getTimezoneOffset() * 60000; // offset in milliseconds
+                            const localISOTime = (new Date(d - tzOffset)).toISOString().slice(0, -1);
+                            return localISOTime.substring(0, 16);
+                        };
+                        
+                        startInput.value = formatForDjango(slotStart);
+                        endInput.value = formatForDjango(slotEnd);
+                        
+                        submitBtn.disabled = false;
+                    });
+                }
+                
+                col.appendChild(slotDiv);
+            }
+            calendarEl.appendChild(col);
+        });
+        function updatePaymentHint() {
+            const selectedTiming = document.querySelector('input[name="payment_timing"]:checked');
+            const submitBtn = document.getElementById('submit-btn');
+            const hint = document.getElementById('payment-hint');
+
+            if (!selectedTiming || !submitBtn || !hint) return;
+
+            if (selectedTiming.value === 'prepayment') {
+                submitBtn.textContent = 'Pay Now & Confirm';
+                hint.textContent = 'Prepayment is recommended to reserve the slot immediately.';
+            } else {
+                submitBtn.textContent = 'Confirm Booking';
+                hint.textContent = 'Postpayment selected: you pay after the service is complete.';
+            }
+        }
+
+        document.querySelectorAll('input[name="payment_timing"]').forEach((input) => {
+            input.addEventListener('change', updatePaymentHint);
+        });
+
+        updatePaymentHint();
+    }
+
+    function updatePaymentHint() {
+        const selectedTiming = document.querySelector('input[name="payment_timing"]:checked');
+        const submitBtn = document.getElementById('submit-btn');
+        const hint = document.getElementById('payment-hint');
+        const paymentMethodSection = document.querySelector('.payment-methods');
+
+        if (!selectedTiming || !submitBtn || !hint) return;
+
+        if (selectedTiming.value === 'prepayment') {
+            submitBtn.textContent = 'Pay Now & Confirm';
+            hint.textContent = 'Prepayment is recommended to reserve the slot immediately.';
+            if (paymentMethodSection) paymentMethodSection.style.display = 'flex';
+        } else {
+            submitBtn.textContent = 'Confirm Booking';
+            hint.textContent = 'Postpayment selected: you pay after the service is complete.';
+            if (paymentMethodSection) paymentMethodSection.style.display = 'none';
+        }
+    }
+
+    document.querySelectorAll('input[name="payment_timing"]').forEach((input) => {
+        input.addEventListener('change', updatePaymentHint);
+    });
+
+    updatePaymentHint();
+});
+</script>
+{% endblock %}

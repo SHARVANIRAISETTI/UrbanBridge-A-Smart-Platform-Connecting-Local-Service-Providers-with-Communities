@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin: 2rem auto;">
+    <div class="card">
+        <div style="padding: 2rem;">
+            <h1 style="text-align: center; margin-bottom: 2rem; color: var(--primary);">Invoice Preview</h1>
+            
+            <div style="background: #f8fafc; padding: 2rem; border-radius: 8px; margin-bottom: 2rem;">
+                <h2 style="margin-bottom: 1rem;">UrbanBridge Service Invoice</h2>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div>
+                        <p><strong>Invoice Number:</strong> INV-{{ booking.id }}</p>
+                        <p><strong>Date:</strong> {{ booking.created_at|date:"M d, Y" }}</p>
+                        <p><strong>Payment Status:</strong> {{ booking.payment_status }}</p>
+                    </div>
+                    <div>
+                        <p><strong>Customer:</strong> {{ booking.user.username }}</p>
+                        <p><strong>Email:</strong> {{ booking.user.email }}</p>
+                    </div>
+                </div>
+
+                <hr style="margin: 2rem 0; border: none; border-top: 1px solid #cbd5e1;">
+
+                <h3 style="margin-bottom: 1rem;">Service Details</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div>
+                        <p><strong>Service:</strong> {{ booking.service.name }}</p>
+                        <p><strong>Category:</strong> {{ booking.service.category.name }}</p>
+                        <p><strong>Artisan:</strong> {{ booking.artisan.user.username }}</p>
+                    </div>
+                    <div>
+                        <p><strong>Start Time:</strong> {{ booking.start_time|date:"M d, Y H:i" }}</p>
+                        <p><strong>End Time:</strong> {{ booking.end_time|date:"M d, Y H:i" }}</p>
+                        <p><strong>Location:</strong> {{ booking.location }}</p>
+                    </div>
+                </div>
+
+                <hr style="margin: 2rem 0; border: none; border-top: 1px solid #cbd5e1;">
+
+                <h3 style="margin-bottom: 1rem;">Billing Summary</h3>
+                <div style="background: white; padding: 1.5rem; border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Service Price:</span>
+                        <strong>${{ booking.service.price }}</strong>
+                    </div>
+                    {% if booking.final_price != booking.service.price %}
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; color: #475569;">
+                        <span>(Dynamic pricing + distance surcharge)</span>
+                        <strong>${{ booking.final_price }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if booking.cancellation_fee %}
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: #dc2626;">
+                        <span>Cancellation Fee:</span>
+                        <strong>${{ booking.cancellation_fee }}</strong>
+                    </div>
+                    {% endif %}
+                    <hr style="margin: 1rem 0; border: none; border-top: 1px solid #e2e8f0;">
+                    <div style="display: flex; justify-content: space-between; font-size: 1.25rem;">
+                        <strong>Total Amount:</strong>
+                        <strong style="color: var(--primary);">${{ booking.final_price }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="{% url 'generate_invoice' booking.id %}" class="btn btn-primary" style="padding: 0.75rem 2rem; text-decoration: none; display: inline-block; background: var(--primary); color: white; border-radius: 8px;">
+                    <i class="fa-solid fa-download"></i> Download PDF
+                </a>
+                <a href="{% url 'user_dashboard' %}" class="btn btn-outline" style="padding: 0.75rem 2rem; text-decoration: none; display: inline-block; border: 2px solid var(--primary); color: var(--primary); border-radius: 8px; background: white;">
+                    Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

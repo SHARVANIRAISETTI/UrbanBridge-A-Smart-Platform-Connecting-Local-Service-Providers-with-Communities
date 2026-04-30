@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{% trans "Artisan Dashboard" %}</h1>
+        <p>{% blocktrans %}Welcome back, {{ user.username }}. Your business pulse is shown below.{% endblocktrans %}</p>
+    </div>
+    <div class="dashboard-actions">
+        <a href="{% url 'artisan_service_list' %}" class="btn-primary">{% trans "Manage Services" %}</a>
+        <a href="{% url 'edit_artisan_profile' %}" class="btn-secondary">{% trans "Edit Profile" %}</a>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel panel-glass" id="pending-requests">
+        <h2 class="panel-title">Pending Requests</h2>
+        {% if bookings %}
+            <div class="card-grid">
+                {% for booking in bookings %}
+                <div class="card" style="border-top: 4px solid {% if booking.status == 'PENDING' %}var(--warning){% elif booking.status == 'ACCEPTED' %}var(--success){% elif booking.status == 'CANCELLED' %}var(--danger){% else %}var(--muted){% endif %};">
+                    <h3 class="card-title">{{ booking.service.name }}</h3>
+                    <div class="mb-4 text-light">
+                        <p><i class="fa-solid fa-user"></i> {{ booking.user.username }}</p>
+                        <p><i class="fa-regular fa-clock"></i> {{ booking.start_time|date:"M d, Y H:i" }} to {{ booking.end_time|date:"H:i" }}</p>
+                        <p><i class="fa-solid fa-tag"></i> ${{ booking.final_price }}</p>
+                    </div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="badge badge-{{ booking.status|lower }}">{{ booking.get_status_display }}</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <a href="{% url 'booking_update' booking.id %}" class="btn btn-outline btn-small">Update Status</a>
+                        {% if booking.status != 'CANCELLED' %}
+                            <a href="{% url 'communications:chat_room' booking.id %}" class="btn btn-primary btn-small"><i class="fa-regular fa-comment"></i> Chat</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa-regular fa-clipboard"></i>
+                <h3>No requests</h3>
+                <p>You have no booking requests at this time.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel panel-glass">
+        <h2 class="panel-title">Upcoming Jobs</h2>
+        <p class="panel-copy">You have no upcoming jobs.</p>
+    </section>
+
+    <section class="panel panel-glass">
+        <h2 class="panel-title">Revenue Snapshot</h2>
+        <p class="panel-copy">Track your earnings trend from completed work over the last six months.</p>
+        <div class="chart-wrapper">
+            <canvas id="earningsChart"></canvas>
+        </div>
+    </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        fetch("{% url 'chart_data' %}")
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('earningsChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Earnings ($)',
+                            data: data.earnings,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.18)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#001f3f',
+                            fill: true,
+                            tension: 0.35
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { mode: 'index', intersect: false }
+                        },
+                        interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(15, 23, 42, 0.08)' }
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => console.error("Error loading chart data:", error));
+    });
+</script>
+
+<script>
+    const localNotificationSocket = new WebSocket('ws://' + window.location.host + '/ws/notifications/');
+
+    localNotificationSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'NOTIFICATION') {
+            if (data.payload.title === 'Booking Update' || data.payload.title === 'Booking Request') {
+                refreshPendingRequests();
+            }
+        }
+    };
+
+    function refreshPendingRequests() {
+        // Refresh the pending requests section
+        fetch(window.location.href)
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const newDoc = parser.parseFromString(html, 'text/html');
+                const newRequests = newDoc.getElementById('pending-requests');
+                const currentRequests = document.getElementById('pending-requests');
+                if (newRequests && currentRequests) {
+                    currentRequests.innerHTML = newRequests.innerHTML;
+                }
+            });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 2rem auto;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+        <div>
+            <h1 class="card-title" style="font-size: 2rem;">{{ service.name }}</h1>
+            <p style="font-size: 1rem; color: #666;">Offered by {{ service.artisan.user.username }}</p>
+        </div>
+        <div style="text-align: right;">
+            <p style="font-weight: 600; color: var(--accent); font-size: 1.5rem;">${{ service.price }}</p>
+            {% if service.category %}
+                <span style="background: var(--bg); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.875rem;">{{ service.category.name }}</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 0.5rem; color: var(--primary);">Description</h3>
+        <p>{{ service.description }}</p>
+        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+            {% if service.artisan.is_verified %}
+                <span class="badge badge-verified">Verified</span>
+            {% endif %}
+            {% if service.artisan.user.role == 'ARTISAN' %}
+                <span class="badge badge-professional">Professional</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if eligible_review_booking %}
+    <div style="margin-bottom: 2rem; padding: 1rem; border: 1px solid rgba(15,23,42,0.12); border-radius: 12px; background: #f8fafc;">
+        <h3 style="margin-bottom: 0.5rem; color: #0f172a;">Share your experience</h3>
+        <p style="margin-bottom: 1rem; color: #475569;">You have a completed booking for this service. Leave a review with optional photos.</p>
+        <a href="{% url 'submit_review' eligible_review_booking.id %}" class="btn-primary small">Leave a Review</a>
+    </div>
+    {% endif %}
+
+    {% if reviews %}
+    <div style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1rem; color: var(--primary);">Reviews</h3>
+        {% for review in reviews %}
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; background: var(--surface);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong>{{ review.booking.user.username }}</strong>
+                <span>{% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+            </div>
+            <p>{{ review.text }}</p>
+            {% if review.images.exists %}
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.75rem;">
+                {% for image in review.images.all %}
+                    <img src="{{ image.image.url }}" alt="Review image" style="height: 120px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(15,23,42,0.08);">
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if service.artisan.portfolio_images.exists %}
+    <div style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1rem; color: var(--primary);">Artisan Portfolio</h3>
+        <div style="display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem;">
+            {% for img in service.artisan.portfolio_images.all %}
+                <img src="{{ img.image.url }}" alt="Portfolio image: {{ img.caption|default:'Work sample by artisan' }}" style="height: 150px; border-radius: 4px; border: 1px solid var(--border);">
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1rem; color: var(--primary);">Location</h3>
+        {% if service.artisan.location_address %}
+            <p style="margin-bottom: 0.75rem; font-size: 0.95rem; color: var(--text);"><i class="fa-solid fa-location-dot"></i> {{ service.artisan.location_address }}</p>
+        {% endif %}
+        <div style="height: 300px; width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);">
+            {% if service.artisan.location_coords %}
+                {% if google_maps_api_key and google_maps_api_key != 'YOUR_API_KEY' %}
+                    <iframe
+                        width="100%"
+                        height="100%"
+                        frameborder="0" style="border:0"
+                        src="https://www.google.com/maps/embed/v1/place?key={{ google_maps_api_key }}&q={{ service.artisan.location_coords|urlencode }}" allowfullscreen>
+                    </iframe>
+                {% else %}
+                    <div id="service-detail-map" style="height:100%; width:100%;"></div>
+                {% endif %}
+            {% elif service.artisan.location_address %}
+                {% if google_maps_api_key and google_maps_api_key != 'YOUR_API_KEY' %}
+                    <iframe
+                        width="100%"
+                        height="100%"
+                        frameborder="0" style="border:0"
+                        src="https://www.google.com/maps/embed/v1/place?key={{ google_maps_api_key }}&q={{ service.artisan.location_address|urlencode }}" allowfullscreen>
+                    </iframe>
+                {% else %}
+                    <div id="service-detail-map" style="height:100%; width:100%;"></div>
+                {% endif %}
+            {% else %}
+                <div style="height: 100%; display: flex; align-items: center; justify-content: center; background-color: var(--bg); color: var(--text);">
+                    <span>Location not provided</span>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div style="border-top: 1px solid var(--border); padding-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+        {% if user.is_authenticated and user.role == 'USER' %}
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+                <a href="{% url 'booking_create' service.id %}" class="btn btn-primary">Book Now</a>
+                <button id="wishlist-btn" onclick="toggleWishlist('{{ service.id }}')" class="btn btn-outline" style="min-width: 200px;">
+                    <i class="fa-solid fa-heart" {% if in_wishlist %}style="color: var(--danger);"{% endif %}></i> <span id="wishlist-text">{% if in_wishlist %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}</span>
+                </button>
+                <a href="{% url 'service_list' %}" class="btn btn-secondary" style="margin-left: auto;">Back to Services</a>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1rem 0; border-top: 1px solid rgba(15,23,42,0.08); color: #334155;">
+                <span style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #0f172a;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 1.75L3 5.5V10.67C3 15.95 6.77 20.73 12 22.82C17.23 20.73 21 15.95 21 10.67V5.5L12 1.75Z" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 11.5L11.75 14L15.5 9.5" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Secure booking with payment options
+                </span>
+                <span style="font-size: 0.95rem; padding: 0.35rem 0.75rem; background: #ecfdf5; color: #166534; border-radius: 999px;">Prepayment or Postpayment available</span>
+            </div>
+        {% elif not user.is_authenticated %}
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+                <a href="{% url 'login' %}?next={{ request.path }}" class="btn-primary">Login to Book</a>
+                <a href="{% url 'service_list' %}" class="btn-primary" style="background-color: #64748b; margin-left: auto;">Back to Services</a>
+            </div>
+        {% else %}
+            <a href="{% url 'service_list' %}" class="btn-primary" style="background-color: #64748b; margin-left: auto;">Back to Services</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if user.is_authenticated and user.role == 'USER' %}
+<script>
+function toggleWishlist(serviceId) {
+    fetch(`/services/${serviceId}/wishlist/toggle/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const btnText = document.getElementById('wishlist-text');
+            const icon = document.querySelector('#wishlist-btn i');
+            if (data.added) {
+                btnText.innerText = 'Remove from Wishlist';
+                icon.style.color = 'var(--danger)';
+                showToast('Success', 'Added to wishlist', 'success');
+            } else {
+                btnText.innerText = 'Add to Wishlist';
+                icon.style.color = '';
+                showToast('Success', 'Removed from wishlist', 'info');
+            }
+        }
+    })
+    .catch(error => console.error('Error toggling wishlist:', error));
+}
+</script>
+{% endif %}
+{% if service.artisan.location_coords or service.artisan.location_address %}
+    {% if not google_maps_api_key or google_maps_api_key == 'YOUR_API_KEY' %}
+        <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+        <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const mapEl = document.getElementById('service-detail-map');
+                if (!mapEl) {
+                    return;
+                }
+
+                function renderMap(coords, label) {
+                    const map = L.map('service-detail-map').setView(coords, 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map);
+                    L.marker(coords).addTo(map).bindPopup(label).openPopup();
+                }
+
+                {% if service.artisan.location_coords %}
+                    const coords = '{{ service.artisan.location_coords }}'.split(',').map(function(value) { return parseFloat(value.trim()); });
+                    renderMap(coords, '{{ service.artisan.user.username }}');
+                {% else %}
+                    const address = '{{ service.artisan.location_address|escapejs }}';
+                    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(address);
+                    fetch(url, { headers: { 'User-Agent': 'UrbanBridge/1.0' } })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (!data.length) {
+                                mapEl.innerHTML = '<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text);">Unable to render map from address.</div>';
+                                return;
+                            }
+                            const coords = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+                            renderMap(coords, '{{ service.artisan.user.username }}');
+                        })
+                        .catch(() => {
+                            mapEl.innerHTML = '<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text);">Unable to render map from address.</div>';
+                        });
+                {% endif %}
+            });
+        </script>
+    {% endif %}
+{% endif %}
+{% endblock %}

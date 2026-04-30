@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{% trans "Admin Dashboard" %}</h1>
+        <p>{% trans "Certification and marketplace oversight." %}</p>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel panel-glass" style="grid-column: 1 / -1;">
+        <div class="panel-header">
+            <h2>Artisan Certification Center</h2>
+            <p>Toggle verified status to mark artisans as certified on the platform.</p>
+        </div>
+        {% if artisans %}
+            <div class="card-grid">
+                {% for artisan in artisans %}
+                <div class="list-item">
+                    <div class="list-item-content">
+                        <h4>{{ artisan.user.username }}</h4>
+                        <p>{{ artisan.user.email }}</p>
+                    </div>
+                    <div class="list-item-actions">
+                        <span class="badge {% if artisan.is_verified %}badge-certified{% else %}badge-unverified{% endif %}">
+                            {% if artisan.is_verified %}Certified{% else %}Pending{% endif %}
+                        </span>
+                        <a href="{% url 'toggle_artisan_verification' artisan.id %}" class="btn btn-outline btn-small">
+                            {% if artisan.is_verified %}Revoke{% else %}Verify{% endif %}
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-users-slash"></i>
+                <h3>No artisans found</h3>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel panel-glass" style="grid-column: 1 / -1;">
+        <div class="panel-header">
+            <h2>Refund Request Queue</h2>
+            <p>Approve or reject pending refund requests.</p>
+        </div>
+        {% if refunds %}
+            <div class="card-grid">
+                {% for refund in refunds %}
+                <div class="list-item">
+                    <div class="list-item-content">
+                        <h4>Booking #{{ refund.booking.id }}</h4>
+                        <p>{{ refund.booking.user.username }} - ${{ refund.amount }}</p>
+                        <p class="text-light" style="margin-top: 0.25rem;">{{ refund.reason }}</p>
+                    </div>
+                    <div class="list-item-actions">
+                        <form method="post" action="{% url 'process_refund' refund.id %}" style="display:inline;" onsubmit="this.querySelector('button[value=approve]').classList.add('btn-loading')">
+                            {% csrf_token %}
+                            <button type="submit" name="action" value="approve" class="btn btn-primary btn-small">Approve</button>
+                            <button type="submit" name="action" value="reject" class="btn btn-secondary btn-small">Reject</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-clipboard-check"></i>
+                <h3>No pending refunds</h3>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel panel-glass">
+        <h2 class="panel-title">Platform Health</h2>
+        <p class="panel-copy">Monitor active artisans, booking throughput, and verification progress from a single control center.</p>
+    </section>
+
+    <section class="panel panel-glass">
+        <h2 class="panel-title">Quick Metrics</h2>
+        <div class="metric-grid">
+            <div class="metric-card">
+                <span>Total Users</span>
+                <strong>0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Total Artisans</span>
+                <strong>0</strong>
+            </div>
+            <div class="metric-card">
+                <span>Active Bookings</span>
+                <strong>0</strong>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="chat-wrapper" style="max-width: 800px; margin: 2rem auto;">
+    <div class="chat-header">
+        <div>
+            <h2 style="margin: 0; font-size: 1.25rem;">{% trans "Chat for Booking" %} #{{ booking.id }}</h2>
+            <div id="chat-status" style="font-size: 0.85rem; opacity: 0.8;">Connecting...</div>
+        </div>
+    </div>
+    
+    <div id="chat-messages" class="chat-messages">
+        {% for message in messages %}
+            <div class="message {% if message.sender == user %}message-sent{% else %}message-received{% endif %}">
+                <span style="font-weight: 600; font-size: 0.85rem; opacity: 0.8; display: block; margin-bottom: 0.25rem;">{{ message.sender.username }}</span>
+                {{ message.content }}
+                <span class="message-time">{{ message.timestamp|date:'M d, H:i' }}</span>
+            </div>
+        {% empty %}
+            <p class="text-center" style="color: var(--muted); margin-top: 2rem;" id="chat-empty-msg">No messages yet. Start the conversation now.</p>
+        {% endfor %}
+    </div>
+    
+    <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="{% trans 'Type your message...' %}" autocomplete="off">
+        <button id="send-button" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<script>
+    const bookingId = {{ booking.id }};
+    const chatStatus = document.getElementById('chat-status');
+    const chatMessages = document.getElementById('chat-messages');
+    const messageInput = document.getElementById('chat-input');
+    const sendButton = document.getElementById('send-button');
+
+    function appendMessage(sender, message) {
+        const emptyMsg = document.getElementById('chat-empty-msg');
+        if (emptyMsg) emptyMsg.remove();
+        
+        const wrapper = document.createElement('div');
+        wrapper.className = `message ${sender === '{{ user.username }}' ? 'message-sent' : 'message-received'}`;
+
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        
+        wrapper.innerHTML = `
+            <span style="font-weight: 600; font-size: 0.85rem; opacity: 0.8; display: block; margin-bottom: 0.25rem;">${sender}</span>
+            ${message}
+            <span class="message-time">${time}</span>
+        `;
+        chatMessages.appendChild(wrapper);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                cookie = cookie.trim();
+                if (cookie.startsWith(name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function sendMessageFallback(message) {
+        fetch('{% url 'communications:send_chat_message' booking.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({ message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                appendMessage(data.sender, data.message);
+            }
+        })
+        .catch(() => console.error('Unable to send chat message.'));
+    }
+
+    let chatSocket;
+    try {
+        chatSocket = new WebSocket((window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ws/chat/' + bookingId + '/');
+
+        chatSocket.onopen = function() {
+            chatStatus.textContent = 'Connected';
+            chatStatus.classList.add('chat-online');
+        };
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            appendMessage(data.sender, data.message);
+        };
+
+        chatSocket.onclose = function() {
+            chatStatus.textContent = 'Disconnected, using fallback mode.';
+            chatStatus.classList.remove('chat-online');
+        };
+
+        chatSocket.onerror = function() {
+            chatStatus.textContent = 'Connection error, using fallback mode.';
+            chatStatus.classList.remove('chat-online');
+        };
+    } catch (error) {
+        chatStatus.textContent = 'Chat not available. Sending via fallback.';
+    }
+
+    sendButton.addEventListener('click', function() {
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        if (chatSocket && chatSocket.readyState === WebSocket.OPEN) {
+            chatSocket.send(JSON.stringify({ message }));
+            appendMessage('{{ user.username }}', message);
+        } else {
+            sendMessageFallback(message);
+        }
+
+        messageInput.value = '';
+    });
+</script>
+
+
+
+{% endblock %}

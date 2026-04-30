@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="card" style="max-width: 420px; margin: 4rem auto;">
+    <h2 class="card-title" style="text-align: center; margin-bottom: 1.5rem;">{% trans "Sign in to UrbanBridge" %}</h2>
+    
+    <form method="post" class="search-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" style="margin-bottom: 1rem;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        <div>
+            <label for="id_username" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">{% trans "Username" %}</label>
+            {{ form.username.errors }}
+            <input type="text" name="username" id="id_username" required class="form-control" value="{{ form.username.value|default_if_none:'' }}">
+        </div>
+        
+        <div>
+            <label for="id_password" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">{% trans "Password" %}</label>
+            {{ form.password.errors }}
+            <input type="password" name="password" id="id_password" required class="form-control">
+        </div>
+        
+        <button type="submit" class="btn-primary" style="width: 100%;">{% trans "Sign In" %}</button>
+        <input type="hidden" name="next" value="{{ next|default:'/dashboard/' }}">
+    </form>
+    
+    <p style="text-align: center; margin-top: 1.5rem; font-size: 0.95rem; color: var(--muted);">
+        {% trans "Don't have an account?" %} <a href="{% url 'register' %}" style="color: var(--accent); text-decoration: none;">{% trans "Sign up here" %}</a>
+    </p>
+</div>
+{% endblock %}

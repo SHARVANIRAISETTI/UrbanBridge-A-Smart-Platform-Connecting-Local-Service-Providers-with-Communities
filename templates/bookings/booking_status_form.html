@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 2rem auto;">
+    <h2 class="card-title">Update Booking Status</h2>
+    <p style="margin-bottom: 1rem;">Booking for {{ object.service.name }} by {{ object.user.username }}</p>
+    
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+            <button type="submit" class="btn-primary">Update Status</button>
+            <a href="{% url 'artisan_booking_list' %}" class="btn-primary" style="background-color: #64748b;">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{% if object.status == 'ACCEPTED' %}
+<script>
+window.addEventListener('load', function() {
+    const currentBookingId = {{ object.id }};
+
+    function sendArtisanLocation(position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+
+        if (!window.urbanBridgeSocket || window.urbanBridgeSocket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+
+        window.urbanBridgeSocket.send(JSON.stringify({
+            type: 'LOCATION_UPDATE',
+            booking_id: currentBookingId,
+            lat: lat,
+            lng: lng
+        }));
+    }
+
+    function handleLocationError(error) {
+        console.warn('Geolocation error:', error);
+    }
+
+    if (navigator.geolocation) {
+        navigator.geolocation.watchPosition(sendArtisanLocation, handleLocationError, {
+            enableHighAccuracy: true,
+            maximumAge: 10000,
+            timeout: 30000
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

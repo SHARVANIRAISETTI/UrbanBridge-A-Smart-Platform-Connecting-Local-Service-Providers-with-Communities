@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="payment-page">
+    <div class="payment-card">
+        <div class="payment-header">
+            <div>
+                <h1>{% trans "Complete Payment" %}</h1>
+                <p>{% trans "Pay securely to finish your booking and confirm the service." %}</p>
+            </div>
+            <div class="payment-badges">
+                <span class="badge badge-warning">{% trans "Postpayment" %}</span>
+                <span class="badge badge-{{ booking.status|lower }}">{{ booking.get_status_display }}</span>
+            </div>
+        </div>
+
+        <div class="payment-layout">
+            <section class="payment-form-panel">
+                <div class="payment-summary-card payment-summary-card--status">
+                    <h2>{% trans "Booking Summary" %}</h2>
+                    <p><strong>{% trans "Service" %}:</strong> {{ booking.service.name }}</p>
+                    <p><strong>{% trans "Artisan" %}:</strong> {{ booking.artisan.user.username }}</p>
+                    <p><strong>{% trans "Completed At" %}:</strong> {{ booking.updated_at|date:"M d, Y H:i" }}</p>
+                </div>
+
+                <div class="payment-methods-panel">
+                    <h2>{% trans "Payment Method" %}</h2>
+                    <div class="payment-methods">
+                        <label class="payment-method-card active" data-method="card">
+                            <input type="radio" name="payment_method" value="card" checked hidden>
+                            <div>
+                                <strong>{% trans "Credit / Debit Card" %}</strong>
+                                <p>{% trans "Visa, Mastercard, Rupay" %}</p>
+                            </div>
+                        </label>
+                        <label class="payment-method-card" data-method="upi">
+                            <input type="radio" name="payment_method" value="upi" hidden>
+                            <div>
+                                <strong>{% trans "UPI" %}</strong>
+                                <p>{% trans "Google Pay, PhonePe, Paytm" %}</p>
+                            </div>
+                        </label>
+                        <label class="payment-method-card" data-method="netbanking">
+                            <input type="radio" name="payment_method" value="netbanking" hidden>
+                            <div>
+                                <strong>{% trans "Net Banking" %}</strong>
+                                <p>{% trans "HDFC, SBI, ICICI and more" %}</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <form method="post" class="payment-form" novalidate>
+                        {% csrf_token %}
+                        <div class="payment-fields payment-fields--card">
+                            <label class="form-label">{% trans "Card Number" %}</label>
+                            <input type="text" name="card_number" placeholder="1234 5678 9012 3456" class="form-control" autocomplete="cc-number">
+
+                            <div class="grid-2">
+                                <div>
+                                    <label class="form-label">{% trans "Expiry" %}</label>
+                                    <input type="text" name="card_expiry" placeholder="MM / YY" class="form-control" autocomplete="cc-exp">
+                                </div>
+                                <div>
+                                    <label class="form-label">{% trans "CVV" %}</label>
+                                    <input type="password" name="card_cvv" placeholder="123" class="form-control" autocomplete="cc-csc">
+                                </div>
+                            </div>
+
+                            <label class="form-label">{% trans "Cardholder Name" %}</label>
+                            <input type="text" name="card_name" placeholder="John Doe" class="form-control" autocomplete="cc-name">
+                        </div>
+
+                        <div class="payment-fields payment-fields--upi hidden">
+                            <label class="form-label">{% trans "UPI ID" %}</label>
+                            <input type="text" name="upi_id" placeholder="username@bank" class="form-control">
+                            <p class="payment-note">{% trans "Your bank app or UPI app will confirm the payment." %}</p>
+                        </div>
+
+                        <div class="payment-fields payment-fields--netbanking hidden">
+                            <label class="form-label">{% trans "Select Bank" %}</label>
+                            <select name="netbanking_bank" class="form-control">
+                                <option value="">{% trans "Choose your bank" %}</option>
+                                <option value="hdfc">HDFC Bank</option>
+                                <option value="sbi">State Bank of India</option>
+                                <option value="icici">ICICI Bank</option>
+                                <option value="axis">Axis Bank</option>
+                            </select>
+                            <p class="payment-note">{% trans "You will be redirected to your bank for secure payment." %}</p>
+                        </div>
+
+                        <div class="payment-actions">
+                            <button type="submit" class="btn btn-primary btn-large">
+                                <i class="fa-solid fa-lock"></i> {% trans "Pay" %} ${{ booking.final_price }}
+                            </button>
+                            <a href="{% url 'user_dashboard' %}" class="btn btn-secondary btn-large">{% trans "Cancel" %}</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <aside class="payment-sidebar">
+                <div class="payment-summary-card">
+                    <h2>{% trans "Invoice Details" %}</h2>
+                    <div class="summary-row">
+                        <span>{% trans "Invoice" %}</span>
+                        <strong>INV-{{ booking.id }}</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span>{% trans "Amount Due" %}</span>
+                        <strong>${{ booking.final_price }}</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span>{% trans "Duration" %}</span>
+                        <strong>{{ booking.start_time|date:"M d" }} - {{ booking.end_time|date:"M d, Y" }}</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span>{% trans "Status" %}</span>
+                        <strong>{{ booking.get_status_display }}</strong>
+                    </div>
+                </div>
+
+                <div class="payment-summary-card payment-summary-card--secure">
+                    <h3>{% trans "Secure Checkout" %}</h3>
+                    <p>{% trans "All payments are encrypted and protected by SSL." %}</p>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> {% trans "Verified merchant" %}</li>
+                        <li><i class="fa-solid fa-check"></i> {% trans "Instant confirmation" %}</li>
+                        <li><i class="fa-solid fa-check"></i> {% trans "24/7 customer support" %}</li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setPaymentMethod(method) {
+        document.querySelectorAll('.payment-method-card').forEach(card => {
+            card.classList.toggle('active', card.dataset.method === method);
+            const input = card.querySelector('input');
+            if (input) input.checked = card.dataset.method === method;
+        });
+
+        document.querySelectorAll('.payment-fields').forEach(section => {
+            section.classList.add('hidden');
+        });
+        const activeSection = document.querySelector('.payment-fields--' + method);
+        if (activeSection) activeSection.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('.payment-method-card').forEach(card => {
+        card.addEventListener('click', function() {
+            setPaymentMethod(this.dataset.method);
+        });
+    });
+
+    setPaymentMethod('card');
+</script>
+{% endblock %}
