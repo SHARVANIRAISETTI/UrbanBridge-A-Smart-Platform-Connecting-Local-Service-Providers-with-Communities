@@ -13,7 +13,7 @@
     {% for service in services %}
     <div class="card">
         <h2 class="card-title">{{ service.name }}</h2>
-        <p style="font-weight: 600; color: var(--accent); margin-bottom: 0.5rem;">${{ service.price }}</p>
+        <p style="font-weight: 600; color: var(--accent); margin-bottom: 0.5rem;">₹{{ service.price }}</p>
         <p style="margin-bottom: 1rem;">{{ service.description|truncatewords:20 }}</p>
         
         <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">

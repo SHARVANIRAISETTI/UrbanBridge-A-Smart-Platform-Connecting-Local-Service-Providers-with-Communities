@@ -24,7 +24,7 @@
                     <div class="mb-4 text-light">
                         <p><i class="fa-solid fa-user"></i> {{ booking.user.username }}</p>
                         <p><i class="fa-regular fa-clock"></i> {{ booking.start_time|date:"M d, Y H:i" }} to {{ booking.end_time|date:"H:i" }}</p>
-                        <p><i class="fa-solid fa-tag"></i> ${{ booking.final_price }}</p>
+                        <p><i class="fa-solid fa-tag"></i> ₹{{ booking.final_price }}</p>
                     </div>
                     <div class="flex items-center justify-between mb-4">
                         <span class="badge badge-{{ booking.status|lower }}">{{ booking.get_status_display }}</span>
@@ -73,7 +73,7 @@
                     data: {
                         labels: data.labels,
                         datasets: [{
-                            label: 'Earnings ($)',
+                            label: 'Earnings (₹)',
                             data: data.earnings,
                             borderColor: '#3b82f6',
                             backgroundColor: 'rgba(59, 130, 246, 0.18)',

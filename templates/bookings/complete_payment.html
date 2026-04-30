@@ -91,7 +91,7 @@
 
                         <div class="payment-actions">
                             <button type="submit" class="btn btn-primary btn-large">
-                                <i class="fa-solid fa-lock"></i> {% trans "Pay" %} ${{ booking.final_price }}
+                                <i class="fa-solid fa-lock"></i> {% trans "Pay" %} ₹{{ booking.final_price }}
                             </button>
                             <a href="{% url 'user_dashboard' %}" class="btn btn-secondary btn-large">{% trans "Cancel" %}</a>
                         </div>
@@ -108,7 +108,7 @@
                     </div>
                     <div class="summary-row">
                         <span>{% trans "Amount Due" %}</span>
-                        <strong>${{ booking.final_price }}</strong>
+                        <strong>₹{{ booking.final_price }}</strong>
                     </div>
                     <div class="summary-row">
                         <span>{% trans "Duration" %}</span>
