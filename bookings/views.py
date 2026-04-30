@@ -213,7 +213,7 @@ def generate_invoice(request, booking_id):
         ['Customer:', booking.user.username],
         ['Start Time:', booking.start_time.strftime('%Y-%m-%d %H:%M')],
         ['End Time:', booking.end_time.strftime('%Y-%m-%d %H:%M')],
-        ['Total Amount:', f'${booking.final_price}'],
+        ['Total Amount:', f'₹{booking.final_price}'],
         ['Payment Status:', booking.payment_status],
     ]
 

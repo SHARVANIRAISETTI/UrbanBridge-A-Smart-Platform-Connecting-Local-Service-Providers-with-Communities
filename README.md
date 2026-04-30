@@ -17,7 +17,7 @@
 - **Responsive Layout:** Grid-based dashboards with hover effects, ensuring mobile-first usability across devices.
 
 ### 3. Dynamic Pricing & Business Logic
-- **Uber-Style Pricing:** Distance-based fees (`distance_km * 0.75`) plus 15% platform commission. `calculate_total()` method ensures fair, algorithmic pricing.
+- **Uber-Style Pricing:** Distance-based fees (`distance_km * 0.5`) plus 15% platform commission. `calculate_total()` method ensures fair, algorithmic pricing.
 - **Flexible Payment Options:** Users can choose between prepayment (immediate processing) or postpayment (after service completion). Payment timing affects booking workflow and security measures.
 - **Refund & Cancellation Workflow:** Time-sensitive penalties (20% within 1 hour) with admin approval queues. `process_cancellation()` and `Refund` model handle disputes securely.
 - **Revenue Dashboards:** Artisan earnings charts (Chart.js integration) and admin refund management, providing business intelligence for scaling.

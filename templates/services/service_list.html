@@ -24,8 +24,8 @@
                 <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
             {% endfor %}
         </select>
-        <input type="number" name="min_price" placeholder="{% trans "Min Price ($)" %}" value="{{ request.GET.min_price }}" class="form-control" min="0" step="1">
-        <input type="number" name="max_price" placeholder="{% trans "Max Price ($)" %}" value="{{ request.GET.max_price }}" class="form-control" min="0" step="1">
+        <input type="number" name="min_price" placeholder="{% trans "Min Price (₹)" %}" value="{{ request.GET.min_price }}" class="form-control" min="0" step="1">
+        <input type="number" name="max_price" placeholder="{% trans "Max Price (₹)" %}" value="{{ request.GET.max_price }}" class="form-control" min="0" step="1">
         <select name="rating" class="form-control">
             <option value="">{% trans "Any Rating" %}</option>
             <option value="4" {% if request.GET.rating == "4" %}selected{% endif %}>{% trans "4+ Stars" %}</option>
@@ -49,7 +49,7 @@
             <div>
                 <h2 class="card-title">{{ service.name }}</h2>
                 <div class="service-meta">
-                    <span style="font-weight: 600; color: var(--accent); font-size: 1.1rem;">${{ service.price }}</span>
+                    <span style="font-weight: 600; color: var(--accent); font-size: 1.1rem;">₹{{ service.price }}</span>
                     <span><i class="fa-solid fa-star" style="color: #FBBF24;"></i> {{ service.avg_rating|default:"New"|floatformat:1 }}</span>
                 </div>
                 <p class="mb-4">{{ service.description|truncatewords:20 }}</p>

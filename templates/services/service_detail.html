@@ -8,7 +8,7 @@
             <p style="font-size: 1rem; color: #666;">Offered by {{ service.artisan.user.username }}</p>
         </div>
         <div style="text-align: right;">
-            <p style="font-weight: 600; color: var(--accent); font-size: 1.5rem;">${{ service.price }}</p>
+            <p style="font-weight: 600; color: var(--accent); font-size: 1.5rem;">₹{{ service.price }}</p>
             {% if service.category %}
                 <span style="background: var(--bg); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.875rem;">{{ service.category.name }}</span>
             {% endif %}

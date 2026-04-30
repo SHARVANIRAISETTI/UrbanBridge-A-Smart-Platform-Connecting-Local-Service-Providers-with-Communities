@@ -44,24 +44,24 @@
                 <div style="background: white; padding: 1.5rem; border-radius: 8px;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
                         <span>Service Price:</span>
-                        <strong>${{ booking.service.price }}</strong>
+                        <strong>₹{{ booking.service.price }}</strong>
                     </div>
                     {% if booking.final_price != booking.service.price %}
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; color: #475569;">
                         <span>(Dynamic pricing + distance surcharge)</span>
-                        <strong>${{ booking.final_price }}</strong>
+                        <strong>₹{{ booking.final_price }}</strong>
                     </div>
                     {% endif %}
                     {% if booking.cancellation_fee %}
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: #dc2626;">
                         <span>Cancellation Fee:</span>
-                        <strong>${{ booking.cancellation_fee }}</strong>
+                        <strong>₹{{ booking.cancellation_fee }}</strong>
                     </div>
                     {% endif %}
                     <hr style="margin: 1rem 0; border: none; border-top: 1px solid #e2e8f0;">
                     <div style="display: flex; justify-content: space-between; font-size: 1.25rem;">
                         <strong>Total Amount:</strong>
-                        <strong style="color: var(--primary);">${{ booking.final_price }}</strong>
+                        <strong style="color: var(--primary);">₹{{ booking.final_price }}</strong>
                     </div>
                 </div>
             </div>

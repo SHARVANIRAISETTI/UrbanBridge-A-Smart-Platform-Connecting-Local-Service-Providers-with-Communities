@@ -86,15 +86,15 @@
             <div style="display:grid; gap: 0.75rem; margin-bottom:1rem;">
                 <div style="display:flex; justify-content:space-between; font-size:0.95rem; color:#334155;">
                     <span>Service fee</span>
-                    <span>${{ service.price|floatformat:2 }}</span>
+                    <span>₹{{ service.price|floatformat:2 }}</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; font-size:0.95rem; color:#334155;">
                     <span>Platform convenience charge</span>
-                    <span>$0.00</span>
+                    <span>₹0.00</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1rem; color:#111827;">
                     <span>Total</span>
-                    <span id="total-price">${{ service.price|floatformat:2 }}</span>
+                    <span id="total-price">₹{{ service.price|floatformat:2 }}</span>
                 </div>
             </div>
 
